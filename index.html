@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com 'sha256-29YXh5QVJqncbmT0+eXRWGkqYmxNAQm4uJ4qD+hykpA='; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src data: blob: https://tiles.openfreemap.org; frame-src 'self' about:; worker-src blob:; connect-src https://tiles.openfreemap.org blob: data:; base-uri 'none'; form-action 'none'">
+<title>ESP32 · Карта измерений Wi-Fi</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+</head>
+<body>
+<main>
+<header><small>ESP32 &nbsp; / &nbsp; GPS + WI-FI</small><h1>Карта измерений</h1></header>
+<section>
+<label>Зашифрованный журнал<input type="file" id="log" accept=".enc"></label>
+<label>Приватный ключ<input type="file" id="key" accept=".pem"></label>
+<button id="open">Расшифровать</button>
+</section>
+<p id="status" role="status">Файл и ключ обрабатываются на компьютере. Для карты нужен интернет.</p>
+<div class="networkBar">
+    <button id="choose" aria-haspopup="dialog" disabled>Выбрать сети</button>
+    <select id="filter" aria-label="Быстрый выбор сети"><option value="">Все BSSID</option></select>
+    <button id="reset" class="secondary" hidden>Сбросить фильтр</button>
+</div>
+<dialog id="networks" aria-labelledby="netTitle">
+    <div class="netHead">
+        <h2 id="netTitle">Сети Wi-Fi</h2>
+        <button id="cancel" class="secondary" aria-label="Закрыть без применения">✕</button>
+    </div>
+    <input type="search" id="search" placeholder="Поиск по SSID или BSSID" aria-label="Поиск по SSID или BSSID" autofocus>
+    <div class="netHead"><strong id="selection"></strong><button class="secondary" id="clear">Снять все</button></div>
+    <div class="netHead columns"><span>SSID / BSSID</span><span>Записей в файле</span></div>
+    <div id="choices"></div>
+    <div class="netHead"><span>Без галочек видны все сети</span><button id="apply">Применить</button></div>
+</dialog>
+<p id="count"></p>
+<p id="mapNotice" role="status">Загрузка карты…</p>
+<div class="mapStack">
+    <iframe id="basemap" title="Фон карты" sandbox="allow-scripts" tabindex="-1" aria-hidden="true"></iframe>
+    <div id="map"></div>
+</div>
+<template id="mapTemplate"><meta charset="utf-8">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" integrity="sha384-gNYNsUmuZqDYiT3gbirWTV5K7rt71RoveS/yXAaU09d4ZUmeDVTD3XoqB6uJAIFR" crossorigin="anonymous">
+<style>html,body,#background{height:100%;margin:0;overflow:hidden}</style>
+<div id="background"></div>
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js" integrity="sha384-1qC0PnXk2fgMDybOtZF1ui4LM5Sxm7o0TbEkwfxTTVdlZvuNENNGCKUub7d644HP" crossorigin="anonymous"></script>
+<script>
+try {
+    const background = new maplibregl.Map({
+        container:'background', style:'https://tiles.openfreemap.org/styles/liberty',
+        interactive:false, attributionControl:false, zoom:1, center:[0,0],
+        fadeDuration:0
+    });
+    window.addEventListener('message', event => {
+        if (event.source === parent && event.data?.center) background.jumpTo(event.data);
+    });
+    background.on('error', () => parent.postMessage('failed','*'));
+    background.on('idle', () => parent.postMessage('loaded','*'));
+    parent.postMessage('ready','*');
+} catch {
+    parent.postMessage('failed','*');
+}
+</script></template>
+<footer id="signalLegend"><strong>Сильнейший сигнал в точке, dBm</strong></footer>
+<details open><summary>Измерения по порядку записи</summary>
+<div class="scroll"><table><thead><tr><th>Время UTC<th>SSID<th>BSSID<th>dBm<th>Широта<th>Долгота<th>Высота, м</thead><tbody></tbody></table></div></details>
+</main>
+<script src="decrypt.js"></script>
+<script src="basemap.js"></script>
+<script src="app.js"></script>
+<script async src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+</body>
+</html>
